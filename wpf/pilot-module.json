@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "shadepilot",
+  "name": "ShadePilot",
+  "version": "0.5.0",
+  "executable": "ShadePilot.Wpf.exe",
+  "runtimeArgs": "--runtime",
+  "panelArgs": "--open-ui",
+  "minimumStudioVersion": "0.1.0",
+  "description": "屏幕画面调整与滤镜工具。",
+  "capabilities": ["display-adjustment", "settings"]
+}

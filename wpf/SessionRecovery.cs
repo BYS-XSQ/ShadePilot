@@ -48,19 +48,21 @@ namespace ShadePilotWpf
     // settings, and it always copies snapshots before writing them.
     internal sealed class SessionRecoveryManager
     {
-        private static string Folder => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DisplayPresetPrototype");
-        private static string FilePath => Path.Combine(Folder, "recovery.json");
-        private static string LogPath => Path.Combine(Folder, "logs", "session-lifecycle.log");
+        private readonly string Folder;
+        private string FilePath => Path.Combine(Folder, "recovery.json");
+        private string LogPath => Path.Combine(Folder, "logs", "session-lifecycle.log");
         private RecoveryState state;
 
-        public SessionRecoveryManager()
+        public SessionRecoveryManager(string storageFolder = null)
         {
+            Folder = storageFolder ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DisplayPresetPrototype");
             state = Load();
         }
 
         public bool HasDirtySession => state?.SessionActive == true;
         public SystemBaseline Baseline => state?.Baseline?.DeepClone();
+        public string StartupRecoveryNotice { get; private set; }
 
         public void Log(string message)
         {
@@ -75,8 +77,12 @@ namespace ShadePilotWpf
 
         public void BeginSession(IEnumerable<PhysicalDisplay> displays, GammaRampController gamma)
         {
+            var connected = (displays ?? Enumerable.Empty<PhysicalDisplay>())
+                .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Id)).ToList();
+            if (connected.Count == 0)
+                throw new InvalidOperationException("未检测到物理显示器，请重新连接后刷新。");
             var baseline = new SystemBaseline();
-            foreach (var display in displays ?? Enumerable.Empty<PhysicalDisplay>())
+            foreach (var display in connected)
             {
                 if (display == null || string.IsNullOrWhiteSpace(display.Id)) continue;
                 baseline.Displays.Add(new DisplayBaseline {
@@ -115,6 +121,46 @@ namespace ShadePilotWpf
                 .Where(x => x != null && !string.IsNullOrWhiteSpace(x.Id))
                 .ToDictionary(x => x.Id, StringComparer.OrdinalIgnoreCase);
             var failures = new List<string>();
+
+            // Never replay an old output's hardware state or Gamma onto a new
+            // topology. Archive first; the caller captures the current OSD state.
+            if (current.Count == 0)
+            {
+                error = "未检测到物理显示器，已保留旧恢复记录，未执行恢复写入。";
+                Log("Recovery deferred: " + error);
+                return false;
+            }
+            var recordedIds = new HashSet<string>(baseline.Displays
+                .Where(x => x?.State != null && !string.IsNullOrWhiteSpace(x.DisplayId))
+                .Select(x => x.DisplayId), StringComparer.OrdinalIgnoreCase);
+            var currentOutputs = new HashSet<string>(current.Values
+                .Select(x => x.DisplayDeviceName).Where(x => !string.IsNullOrWhiteSpace(x)),
+                StringComparer.OrdinalIgnoreCase);
+            bool topologyChanged = !recordedIds.SetEquals(current.Keys)
+                || baseline.Gamma.Any(x => x != null && !string.IsNullOrWhiteSpace(x.DisplayDeviceName)
+                    && !currentOutputs.Contains(x.DisplayDeviceName));
+            if (topologyChanged)
+            {
+                string archivePath = Path.Combine(Folder, "recovery-archive",
+                    "recovery-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N") + ".json");
+                try
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(archivePath));
+                    File.Copy(FilePath, archivePath, false);
+                    state = new RecoveryState();
+                    Save();
+                }
+                catch (Exception ex)
+                {
+                    state = Load();
+                    error = "显示器连接已变化，但旧恢复记录归档失败：" + ex.Message;
+                    Log("Recovery archive failed: " + error);
+                    return false;
+                }
+                StartupRecoveryNotice = "显示器连接已变化：旧恢复记录已归档，未向当前显示器写入旧参数。";
+                Log("Recovery topology changed; old baseline archived without applying: " + archivePath);
+                return true;
+            }
 
             foreach (var entry in baseline.Displays)
             {
@@ -210,7 +256,7 @@ namespace ShadePilotWpf
             Log("Session marked clean");
         }
 
-        private static RecoveryState Load()
+        private RecoveryState Load()
         {
             try
             {

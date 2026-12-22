@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Shell;
+using DisplayPresetPrototype;
 
 namespace ShadePilotWpf
 {
@@ -37,7 +38,7 @@ namespace ShadePilotWpf
             Owner = owner; Title = "选择准星颜色"; Width = 390; Height = 660; ResizeMode = ResizeMode.NoResize; WindowStyle = WindowStyle.None; WindowStartupLocation = WindowStartupLocation.CenterOwner; ShowInTaskbar = false;
             WindowChrome.SetWindowChrome(this, new WindowChrome { CaptionHeight = 0, ResizeBorderThickness = new Thickness(0), CornerRadius = new CornerRadius(10), GlassFrameThickness = new Thickness(0) });
             Background = Brush("Canvas", new SolidColorBrush(Color.FromRgb(250, 246, 239)));
-            BuildUi(); SetColor(initial);
+            BuildUi(); SetColor(initial); Loaded += (_,__) => UiLanguage.Apply(this, AppSettingsStore.Load().Language);
         }
 
         Brush Brush(string key, Brush fallback) => owner?.TryFindResource(key) as Brush ?? fallback;

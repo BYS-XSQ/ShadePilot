@@ -4,7 +4,7 @@
 
 ShadePilot is a lightweight Windows display and color-control utility. It brings monitor hardware controls, software picture styles, presets, and safe recovery into one desktop application without injecting into games or creating an in-game overlay.
 
-> Current version: \`BETA 0.4.5\`
+> Current version: \`BETA 0.5.0\`
 > Platform: Windows 10/11
 
 ## Screenshots and overview
@@ -44,11 +44,11 @@ Export or import a complete picture preset as a single share code.
 - Supports global hotkeys, the system tray, per-display settings, and multi-display style synchronization.
 - Records the display state at session start and restores it on normal exit or after a dirty session is detected.
 
-ShadePilot does not inspect game processes, inject DLLs, create game overlays, capture the screen, simulate input, or connect to the network. It uses Windows display configuration APIs.
+ShadePilot does not inspect game processes, inject DLLs, create game overlays, capture the screen, or simulate input. The optional AniPilot integration connects only to `127.0.0.1:17342` from the managed Runtime and sends crosshair/filter enabled-state events only; it makes no external network connections. Display adjustment uses Windows display configuration APIs.
 
 ## Install and run
 
-1. Download \`ShadePilot-BETA-0.4.5-win-x64.zip\` from [Releases](https://github.com/BYS-XSQ/ShadePilot/releases).
+1. Download \`ShadePilot-BETA-0.5.0-win-x64.zip\` from [Releases](https://github.com/BYS-XSQ/ShadePilot/releases).
 2. Extract the archive and run \`ShadePilot.Wpf.exe\`.
 3. If monitor capabilities are not detected, enable DDC/CI in the monitor's on-screen menu.
 
@@ -79,7 +79,7 @@ The LUT contains picture-style curves, exposure, temperature, tint, and saturati
 
 ## Privacy
 
-ShadePilot does not connect to the network and contains no accounts, telemetry, or advertising SDKs. Settings are stored under \`%LOCALAPPDATA%\\DisplayPresetPrototype\\\`.
+ShadePilot makes no external network connections and contains no accounts, telemetry, or advertising SDKs. When the optional AniPilot integration is active, it connects only to `127.0.0.1:17342` and sends crosshair/filter enabled-state events without display settings or images. Settings are stored under \`%LOCALAPPDATA%\\DisplayPresetPrototype\\\`.
 
 ## Build from source
 

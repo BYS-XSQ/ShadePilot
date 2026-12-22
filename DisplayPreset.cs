@@ -15,11 +15,11 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("ShadePilot BETA 0.4.5")]
+[assembly: System.Reflection.AssemblyTitle("ShadePilot BETA 0.5.0")]
 [assembly: System.Reflection.AssemblyProduct("ShadePilot")]
 [assembly: System.Reflection.AssemblyDescription("ShadePilot display and color control beta")]
-[assembly: System.Reflection.AssemblyVersion("0.4.5.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.4.5.0")]
+[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
 
 namespace DisplayPresetPrototype
 {
@@ -176,7 +176,7 @@ namespace DisplayPresetPrototype
         {
             using (var currentProcess = Process.GetCurrentProcess())
                 currentProcessId = currentProcess.Id;
-            Text = "ShadePilot BETA 0.4.5";
+            Text = "ShadePilot BETA 0.5.0";
             ClientSize = new Size(1180, 840);
             MinimumSize = new Size(1000, 700);
             StartPosition = FormStartPosition.CenterScreen;
@@ -718,7 +718,7 @@ namespace DisplayPresetPrototype
             appFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             appFooter.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             authorFooter.Text = "BY XD · 免费分享，倒卖必究";
-            sharingFooter.Text = "ShadePilot BETA 0.4.5";
+            sharingFooter.Text = "ShadePilot BETA 0.5.0";
             authorFooter.Tag = "SoftMuted"; sharingFooter.Tag = "SoftMuted";
             appFooter.Controls.Add(authorFooter, 0, 0);
             appFooter.Controls.Add(sharingFooter, 1, 0);
@@ -4617,9 +4617,13 @@ namespace DisplayPresetPrototype
         // V2 simple-adjustment UI state. These are UI preferences only; they
         // never replace the recovery baseline or write a preset implicitly.
         [DataMember] public bool SimpleStyleMode = true;
+        // WPF UI language preference. Existing settings default to Chinese.
+        [DataMember] public string Language = "zh-CN";
         [DataMember] public int SimpleBrightness;
         [DataMember] public int SimpleDarkArea;
+        // Kept only to read old settings. It no longer drives the simple UI.
         [DataMember] public int SimpleClarity = 50;
+        [DataMember] public int SimpleHighlightSuppression;
         [DataMember] public int SimpleColor;
         [DataMember] public int SimpleTonalDepth;
         [DataMember] public int SimpleTemperature;
@@ -4661,6 +4665,17 @@ namespace DisplayPresetPrototype
                             loaded.SimpleClarity = 50;
                             loaded.SchemaVersion = 3;
                         }
+                        if (loaded.SchemaVersion < 5)
+                        {
+                            // Do not reinterpret the legacy clarity midpoint as
+                            // high-light suppression. The new control is neutral at 0.
+                            loaded.SimpleHighlightSuppression = 0;
+                            loaded.SchemaVersion = 5;
+                        }
+                        if (string.IsNullOrWhiteSpace(loaded.Language))
+                            loaded.Language = "zh-CN";
+                        if (loaded.SchemaVersion < 4)
+                            loaded.SchemaVersion = 4;
                         loaded.Save();
                         return loaded;
                     }
@@ -4670,7 +4685,7 @@ namespace DisplayPresetPrototype
             return new AppSettingsStore {
                 AutoReapply = true, StrengthMode = 1,
                 FrameGenerationCompatibility = true, SimpleStyleMode = true,
-                SimpleClarity = 50, SchemaVersion = 3
+                SimpleClarity = 50, SimpleHighlightSuppression = 0, Language = "zh-CN", SchemaVersion = 5
             };
         }
 

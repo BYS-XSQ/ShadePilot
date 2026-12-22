@@ -121,7 +121,7 @@ namespace ShadePilotWpf
             InstallColorPicker(BasicColor, false); InstallColorPicker(CrosshairColor, true);
             WireBasicEditor(); WireAdvancedEditor(); ConfigureBasicParameterGrids(); WireCrosshairHotkeyRecorders();
             PreviewKeyDown += CrosshairPositionKeyDown;
-            crosshair.Changed += (_,__) => QueueCrosshairRefresh();
+            crosshair.Changed += (_,__) => { QueueCrosshairRefresh(); if (App.IsPanelMode) _ = RuntimeControlClient.SendAsync("crosshair-refresh"); };
             BeginCrosshairEditEditor();
             crosshairUiInitialized = true;
             crosshairUiLoading = false;
@@ -137,8 +137,8 @@ namespace ShadePilotWpf
             try
             {
                 InitializeCrosshairUi();
-                if (hwnd != IntPtr.Zero) crosshair.Attach(hwnd);
-                RegisterHotkeys();
+                if (hwnd != IntPtr.Zero && !App.IsPanelMode) crosshair.Attach(hwnd);
+                if (!App.IsPanelMode) RegisterHotkeys();
                 StartupLog.Write("Crosshair.Activate.End");
             }
             catch (Exception ex)
@@ -296,6 +296,7 @@ namespace ShadePilotWpf
             crosshairUiLoading = true;
             try { slider.Value = Math.Clamp(value, slider.Minimum, slider.Maximum); }
             finally { crosshairUiLoading = false; }
+            ApplyRuntimeLanguage();
             ApplyBasicParameters();
         }
 
@@ -425,7 +426,7 @@ namespace ShadePilotWpf
             crosshairUiLoading = true;
             try
             {
-                CrosshairElements.Items.Clear(); foreach (var e in d.Elements.OrderBy(e => e.ZIndex)) CrosshairElements.Items.Add(new CrosshairElementItem(e));
+                CrosshairElements.Items.Clear(); foreach (var e in d.Elements.OrderBy(e => e.ZIndex)) CrosshairElements.Items.Add(new CrosshairElementItem(e, settings.Language));
                 var items = CrosshairElements.Items.OfType<CrosshairElementItem>().ToList();
                 var index = items.FindIndex(x => x.Value.Id == crosshairSelectedElementId);
                 if (index < 0 && items.Count > 0) index = 0;
@@ -487,14 +488,14 @@ namespace ShadePilotWpf
                 CrosshairPresetBox.SelectedIndex = Math.Max(0, ordered.FindIndex(p => p.Id == crosshair.ActivePresetId));
                 CrosshairPresetList.Items.Clear(); foreach (var p in ordered) CrosshairPresetList.Items.Add(new CrosshairPresetListItem(p, p.Id == crosshair.ActivePresetId && crosshair.DraftDirty));
                 CrosshairPresetList.SelectedIndex = Math.Max(0, ordered.FindIndex(p => p.Id == crosshair.ActivePresetId));
-                var cycleNames = crosshair.CyclePresets.Select(p => p.Name).ToList(); CrosshairCycleCount.Text = $"{cycleNames.Count} 个预设"; CrosshairCycleOrder.Text = cycleNames.Count == 0 ? "暂无参与轮换的预设" : string.Join(" → ", cycleNames) + " ↻";
+                var cycleNames = crosshair.CyclePresets.Select(p => p.Name).ToList(); CrosshairCycleCount.Text = UiLanguage.IsEnglish(settings.Language) ? $"{cycleNames.Count} preset(s)" : $"{cycleNames.Count} 个预设"; CrosshairCycleOrder.Text = cycleNames.Count == 0 ? "暂无参与轮换的预设" : string.Join(" → ", cycleNames) + " ↻";
                 CrosshairMonitorBox.ItemsSource = crosshair.MonitorIds().ToList();
                 var monitor = string.IsNullOrWhiteSpace(crosshair.SelectedMonitorId) ? System.Windows.Forms.Screen.PrimaryScreen?.DeviceName : crosshair.SelectedMonitorId;
                 CrosshairMonitorBox.SelectedItem = CrosshairMonitorBox.Items.Cast<string>().FirstOrDefault(x => string.Equals(x, monitor, StringComparison.OrdinalIgnoreCase)) ?? CrosshairMonitorBox.Items.Cast<string>().FirstOrDefault();
                 CrosshairEnabled.IsChecked = crosshair.Enabled;
                 CrosshairToggleHotkey.Text = crosshair.HotkeyText("toggle"); CrosshairNextHotkey.Text = crosshair.HotkeyText("next"); CrosshairPreviousHotkey.Text = crosshair.HotkeyText("previous"); CrosshairPresetHotkey.Text = active == null ? "未设置" : crosshair.HotkeyText(active.Id); CrosshairIncludeCycle.IsChecked = active?.IncludeInCycle == true;
                 var d = EditorDocument; CrosshairGlobalScaleSlider.Value = d.GlobalCrosshairScale; CrosshairGlobalScaleValue.Text = FormatGlobalScale(d.GlobalCrosshairScale); CrosshairOffsetX.Text = d.OffsetX.ToString("0"); CrosshairOffsetY.Text = d.OffsetY.ToString("0");
-                CrosshairElements.Items.Clear(); foreach (var e in d.Elements.OrderBy(e => e.ZIndex)) CrosshairElements.Items.Add(new CrosshairElementItem(e));
+                CrosshairElements.Items.Clear(); foreach (var e in d.Elements.OrderBy(e => e.ZIndex)) CrosshairElements.Items.Add(new CrosshairElementItem(e, settings.Language));
                 var elementItems = CrosshairElements.Items.OfType<CrosshairElementItem>().ToList();
                 var selectedIndex = elementItems.FindIndex(x => string.Equals(x.Value.Id, crosshairSelectedElementId, StringComparison.Ordinal));
                 if (selectedIndex < 0 && elementItems.Count > 0) selectedIndex = 0;
@@ -521,6 +522,7 @@ namespace ShadePilotWpf
                 LoadCrosshairInspector(); UpdateCrosshairSelection();
             }
             finally { crosshairUiLoading = false; }
+            ApplyRuntimeLanguage();
         }
 
         void UpdateAdvancedPreviewViewport()
@@ -697,7 +699,7 @@ namespace ShadePilotWpf
             // XAML may raise ValueChanged/SelectionChanged while names are still
             // being assigned. Treat that construction phase as inert.
             if (!crosshairUiInitialized || CrosshairAdvancedPreviewBackdrop == null || CrosshairAdvancedPreviewBackgroundBox == null) return;
-            var background = (CrosshairAdvancedPreviewBackgroundBox.SelectedItem as string) switch { "浅色" => "#F7F7F4", "灰色" => "#68707A", _ => "#252A36" };
+            var background = (CrosshairAdvancedPreviewBackgroundBox.SelectedItem as string) switch { "浅色" or "Light" => "#F7F7F4", "灰色" or "Gray" => "#68707A", _ => "#252A36" };
             CrosshairAdvancedPreviewBackdrop.Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(background));
             UpdatePreviewViewportTransform(); UpdateGuideLines(); UpdateSelectionThumb();
         }
@@ -1049,9 +1051,11 @@ namespace ShadePilotWpf
 
         sealed class CrosshairElementItem
         {
-            public CrosshairElementItem(CrosshairElement value) { Value = value; }
+            readonly string language;
+            public CrosshairElementItem(CrosshairElement value, string language) { Value = value; this.language = language; }
             public CrosshairElement Value { get; }
-            public override string ToString() => (Value.Enabled ? "● " : "○ ") + Value.Name + " · " + Value.Kind;
+            public string DisplayName => UiLanguage.TranslateElementName(Value.Name, language);
+            public override string ToString() => (Value.Enabled ? "● " : "○ ") + DisplayName + " · " + Value.Kind;
         }
         sealed class CrosshairPresetListItem
         {

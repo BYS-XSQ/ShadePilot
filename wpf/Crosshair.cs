@@ -276,6 +276,15 @@ namespace ShadePilotWpf
         {
             hwnd = window; Log("Crosshair initialized"); RegisterHotkeys(); ReconcileOverlayState();
         }
+        public void ReloadFromDisk()
+        {
+            var loaded = Json.Load(statePath, new CrosshairState());
+            loaded.Normalize();
+            CopyState(loaded);
+            runtimeSnapshot = state.CurrentDraft.DeepClone();
+            RegisterHotkeys();
+            ReconcileOverlayState();
+        }
         public void RegisterHotkeys()
         {
             UnregisterHotkeys(); if (hwnd == IntPtr.Zero) return;

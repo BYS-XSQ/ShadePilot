@@ -4,7 +4,7 @@
 
 ShadePilot 是一款轻量的 Windows 显示体验调节工具。它把显示器硬件控制、画面风格和恢复操作集中到一个克制的桌面界面中，在达到明确功能目标后不继续堆叠无关能力。
 
-> 当前版本：`BETA 0.4.5`（公开测试版）
+> 当前版本：`BETA 0.5.0`（公开测试版）
 > 平台：Windows 10/11
 
 ## 界面与效果
@@ -44,11 +44,11 @@ ShadePilot 是一款轻量的 Windows 显示体验调节工具。它把显示器
 - 支持全局快捷键、系统托盘与按显示器保存的本地设置。
 - 记录程序启动时的显示状态，可手动恢复，并默认在正常退出时恢复。
 
-ShadePilot 不查找或读取游戏进程，不注入 DLL、不创建游戏覆盖层、不截图、不模拟输入，也不联网。它只调用 Windows 显示器配置 API。
+ShadePilot 不查找或读取游戏进程，不注入 DLL、不创建游戏覆盖层、不截图或模拟输入。可选 AniPilot 联动仅由托管 Runtime 连接到 `127.0.0.1:17342`，只发送准星/滤镜启用状态，不建立外部网络连接。显示调节使用 Windows 显示器配置 API。
 
 ## 安装与运行
 
-1. 从 [Releases](https://github.com/BYS-XSQ/ShadePilot/releases) 下载 `ShadePilot-BETA-0.4.5-win-x64.zip`。
+1. 从 [Releases](https://github.com/BYS-XSQ/ShadePilot/releases) 下载 `ShadePilot-BETA-0.5.0-win-x64.zip`。
 2. 完整解压后运行 `ShadePilot.Wpf.exe`。
 3. 如果未检测到显示器能力，请先在显示器菜单中启用 DDC/CI。
 
@@ -78,7 +78,7 @@ LUT 包含画面风格曲线、曝光、色温、色调和饱和度意图；显�
 
 ## 隐私
 
-ShadePilot 不联网，不包含账号、遥测或广告 SDK。设置保存在 `%LOCALAPPDATA%\DisplayPresetPrototype\`，卸载时可以手动删除该目录。
+ShadePilot 不建立外部网络连接，也不包含账号、遥测或广告 SDK。启用可选 AniPilot 联动时，仅连接到 `127.0.0.1:17342`，只发送准星/滤镜启用状态，不发送显示设置或图片。设置保存在 `%LOCALAPPDATA%\DisplayPresetPrototype\`，卸载时可以手动删除该目录。
 
 ## 从源码构建
 

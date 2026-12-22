@@ -15,8 +15,8 @@ namespace DisplayPresetPrototype
     {
         public int Brightness { get; set; }
         public int DarkArea { get; set; }
-        // Clarity is a 0..100 control. 50 is the untouched/natural midpoint.
-        public int Clarity { get; set; } = 50;
+        // Highlight suppression is a 0..100 control. 0 leaves highlights unchanged.
+        public int HighlightSuppression { get; set; }
         public int Color { get; set; }
         public int TonalDepth { get; set; }
         public int Temperature { get; set; }
@@ -27,7 +27,7 @@ namespace DisplayPresetPrototype
         {
             Brightness = Brightness,
             DarkArea = DarkArea,
-            Clarity = Clarity,
+            HighlightSuppression = HighlightSuppression,
             Color = Color,
             TonalDepth = TonalDepth,
             Temperature = Temperature
@@ -38,7 +38,7 @@ namespace DisplayPresetPrototype
     {
         Brightness,
         DarkArea,
-        Clarity,
+        HighlightSuppression,
         Color,
         TonalDepth,
         Temperature
@@ -52,6 +52,7 @@ namespace DisplayPresetPrototype
     internal sealed class SimpleAdjustmentContribution
     {
         public int Shadows { get; set; }
+        public int Highlights { get; set; }
         public int BlackPoint { get; set; }
         public int WhitePoint { get; set; }
         public int ContrastPivot { get; set; }
@@ -78,7 +79,7 @@ namespace DisplayPresetPrototype
             {
                 [SimpleAdjustmentControl.Brightness] = new[] { nameof(StylePresetData.Exposure) },
                 [SimpleAdjustmentControl.DarkArea] = new[] { nameof(StylePresetData.Shadows), nameof(StylePresetData.BlackPoint), nameof(StylePresetData.ContrastPivot) },
-                [SimpleAdjustmentControl.Clarity] = new[] { nameof(StylePresetData.ContrastPivot) },
+                [SimpleAdjustmentControl.HighlightSuppression] = new[] { nameof(StylePresetData.Highlights) },
                 [SimpleAdjustmentControl.Color] = new[] { nameof(StylePresetData.Vibrance), nameof(StylePresetData.Saturation) },
                 [SimpleAdjustmentControl.TonalDepth] = new[] { nameof(StylePresetData.BlackPoint), nameof(StylePresetData.WhitePoint), nameof(StylePresetData.ContrastPivot) },
                 [SimpleAdjustmentControl.Temperature] = new[] { nameof(StylePresetData.Temperature) }
@@ -89,7 +90,7 @@ namespace DisplayPresetPrototype
             var input = simple ?? SimpleAdjustmentState.Neutral;
             double brightness = SmoothSigned(input.Brightness, 100);
             double darkArea = SmoothSigned(input.DarkArea, 100);
-            double clarity = SmoothSigned(input.Clarity - 50, 50);
+            double highlightSuppression = SmoothSigned(input.HighlightSuppression, 100);
             double color = SmoothSigned(input.Color, 100);
             double tonalDepth = SmoothSigned(input.TonalDepth, 100);
             double temperature = SmoothSigned(input.Temperature, 100);
@@ -105,9 +106,9 @@ namespace DisplayPresetPrototype
                     BlackPoint = (int)Math.Round(darkArea * 24),
                     ContrastPivot = -(int)Math.Round(Math.Max(0, darkArea) * 8)
                 },
-                // No sharpen field exists in StylePresetData. Clarity uses the
-                // existing endpoint-preserving contrast curve only.
-                new SimpleAdjustmentContribution { ContrastPivot = (int)Math.Round(clarity * 38) },
+                // Reuse the existing gamma high-light compression field.  This
+                // does not introduce a new filter or a sharpen implementation.
+                new SimpleAdjustmentContribution { Highlights = (int)Math.Round(highlightSuppression * 100) },
                 // Saturation remains normalized to 0..100 with 50 as neutral.
                 new SimpleAdjustmentContribution
                 {
@@ -128,12 +129,13 @@ namespace DisplayPresetPrototype
         internal static StylePresetData Compose(StylePresetData baseState, IEnumerable<SimpleAdjustmentContribution> contributions)
         {
             var result = (baseState ?? new StylePresetData { Name = "简约调整", Saturation = 50 }).DeepClone();
-            int shadows = 0, blackPoint = 0, whitePoint = 0, contrastPivot = 0;
+            int shadows = 0, highlights = 0, blackPoint = 0, whitePoint = 0, contrastPivot = 0;
             int vibrance = 0, saturation = 0, exposure = 0, temperature = 0;
             foreach (var contribution in contributions ?? Array.Empty<SimpleAdjustmentContribution>())
             {
                 if (contribution == null) continue;
                 shadows += contribution.Shadows;
+                highlights += contribution.Highlights;
                 blackPoint += contribution.BlackPoint;
                 whitePoint += contribution.WhitePoint;
                 contrastPivot += contribution.ContrastPivot;
@@ -143,6 +145,7 @@ namespace DisplayPresetPrototype
                 temperature += contribution.Temperature;
             }
             result.Shadows = Math.Clamp(result.Shadows + shadows, 0, 200);
+            result.Highlights = Math.Clamp(result.Highlights + highlights, 0, 200);
             result.BlackPoint = ClampSigned(result.BlackPoint + blackPoint, 100);
             result.WhitePoint = ClampSigned(result.WhitePoint + whitePoint, 100);
             result.ContrastPivot = ClampSigned(result.ContrastPivot + contrastPivot, 100);
