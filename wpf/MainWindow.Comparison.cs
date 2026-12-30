@@ -23,11 +23,12 @@ namespace ShadePilotWpf
         {
             var panel = new StackPanel();
             var card = new Border { Child = panel, Style = (Style)FindResource("LPCard"),
-                Padding = new Thickness(6,4,6,4), Margin = new Thickness(0,0,0,5) };
-            var row = new WrapPanel();
+                Padding = new Thickness(0,9,0,4), BorderThickness = new Thickness(0,1,0,0), Background = System.Windows.Media.Brushes.Transparent, Margin = new Thickness(0,0,0,5) };
+            var row = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right };
             originalButton = new Button { MinWidth = 98, Margin = new Thickness(0,0,6,0) };
+            originalButton.ToolTip = Local("仅对比软件画面风格，显示器硬件设置不变。","Compare software adjustments only. Hardware settings stay active.");
             ConnectHold(originalButton);
-            row.Children.Add(originalButton);
+            comparisonRow = row;
             var shortcut = new Expander { Header = Local("原画快捷键","Shortcut"), VerticalAlignment = VerticalAlignment.Center };
             originalKey = new TextBox { Text = HotkeyText(settings.HoldOriginalModifiers, settings.HoldOriginalKey),
                 Width = 119, IsReadOnly = true, TextAlignment = TextAlignment.Center };
@@ -52,14 +53,18 @@ namespace ShadePilotWpf
                 viewingReference = false;
                 RenderComparison();
             });
-            rememberButton.Margin = new Thickness(0,0,6,0);
+            rememberButton.Margin = new Thickness(0);
+            rememberButton.MinHeight = 38;
+            rememberButton.MinWidth = 105;
             rememberButton.ToolTip = Local("保存一份临时参考，之后可以继续调整。","Keep this look as a temporary reference.");
             swapButton = new Button { MinWidth = 98, Margin = new Thickness(0,0,8,0) };
             ConnectHold(swapButton);
-            row.Children.Add(rememberButton);
             row.Children.Add(swapButton);
-            row.Children.Add(shortcut);
-            panel.Children.Add(row);
+            row.Children.Add(rememberButton);
+            var actions = new DockPanel { LastChildFill = true };
+            actions.Children.Add(shortcut);
+            actions.Children.Add(row);
+            panel.Children.Add(actions);
             panel.Children.Add(details);
             Deactivated += (_,__) => EndHold(heldPreview);
             RenderComparison();

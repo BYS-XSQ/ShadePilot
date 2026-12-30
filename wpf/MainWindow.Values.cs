@@ -37,7 +37,7 @@ namespace ShadePilotWpf
             {
                 panel.Children.Remove(slider);
                 header.LastChildFill = true;
-                header.Height = 38;
+                header.Height = 48;
                 label.Width = 76;
                 header.Children.Add(slider);
                 input.SetBinding(IsEnabledProperty, new System.Windows.Data.Binding("IsEnabled") { Source = slider });

@@ -240,7 +240,7 @@ namespace ShadePilotWpf
             "shadepilot." + feature + (enabled ? ".enabled" : ".disabled");
 
         private static string ClientVersion() =>
-            typeof(AniPilotEventClient).GetTypeInfo().Assembly.GetName().Version?.ToString() ?? "0.5.0";
+            typeof(AniPilotEventClient).GetTypeInfo().Assembly.GetName().Version?.ToString() ?? "0.6.0";
 
         private sealed class AniPilotRejectedException : Exception
         {

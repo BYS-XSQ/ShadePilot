@@ -4,7 +4,7 @@
 
 ShadePilot is a lightweight Windows display and color-control utility. It brings monitor hardware controls, software picture styles, presets, and safe recovery into one desktop application without injecting into games or creating an in-game overlay.
 
-> Current version: \`BETA 0.5.0\`
+> Current version: \`BETA 0.6.0\`
 > Platform: Windows 10/11
 
 ## Screenshots and overview
@@ -48,7 +48,7 @@ ShadePilot does not inspect game processes, inject DLLs, create game overlays, c
 
 ## Install and run
 
-1. Download \`ShadePilot-BETA-0.5.0-win-x64.zip\` from [Releases](https://github.com/BYS-XSQ/ShadePilot/releases).
+1. Download \`ShadePilot-BETA-0.6.0-win-x64.zip\` from [Releases](https://github.com/BYS-XSQ/ShadePilot/releases).
 2. Extract the archive and run \`ShadePilot.Wpf.exe\`.
 3. If monitor capabilities are not detected, enable DDC/CI in the monitor's on-screen menu.
 

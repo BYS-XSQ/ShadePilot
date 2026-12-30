@@ -45,10 +45,10 @@ static class Program
         Check("dark area drives shadows", dark.Shadows > baseline.Shadows);
         Check("dark area lifts black point", dark.BlackPoint > baseline.BlackPoint);
 
-        var clearNeutral = SimpleAdjustmentMapper.Apply(new SimpleAdjustmentState { Clarity = 50 }, baseline);
-        var clear = SimpleAdjustmentMapper.Apply(new SimpleAdjustmentState { Clarity = 100 }, baseline);
-        Check("clarity midpoint is neutral", Same(clearNeutral, baseline));
-        Check("clarity uses existing contrast curve", clear.ContrastPivot > baseline.ContrastPivot);
+        var highlightNeutral = SimpleAdjustmentMapper.Apply(new SimpleAdjustmentState { HighlightSuppression = 0 }, baseline);
+        var highlightSuppressed = SimpleAdjustmentMapper.Apply(new SimpleAdjustmentState { HighlightSuppression = 100 }, baseline);
+        Check("highlight suppression zero is neutral", Same(highlightNeutral, baseline));
+        Check("highlight suppression uses the existing highlights field", highlightSuppressed.Highlights > baseline.Highlights);
 
         var color = SimpleAdjustmentMapper.Apply(new SimpleAdjustmentState { Color = 100 }, baseline);
         Check("color drives vibrance", color.Vibrance > baseline.Vibrance);
@@ -68,13 +68,14 @@ static class Program
         {
             Brightness = 100,
             DarkArea = 100,
-            Clarity = 100,
+            HighlightSuppression = 100,
             Color = 100,
             TonalDepth = 100,
             Temperature = 100
         }, new StylePresetData { Name = "empty", Saturation = 50 });
         Check("all mapped fields stay in the real model ranges",
             clamped.Shadows is >= 0 and <= 200 &&
+            clamped.Highlights is >= 0 and <= 200 &&
             clamped.Midtones is >= -100 and <= 100 &&
             clamped.BlackPoint is >= -100 and <= 100 &&
             clamped.WhitePoint is >= -100 and <= 100 &&
@@ -115,6 +116,8 @@ static class Program
                 new SimpleAdjustmentState { Brightness = 40, DarkArea = 60, Color = 20 }, baseline)));
         Check("controlled parameter ownership is explicit",
             SimpleAdjustmentMapper.ControlledParameters[SimpleAdjustmentControl.Brightness].Length == 1 &&
+            Array.Exists(SimpleAdjustmentMapper.ControlledParameters[SimpleAdjustmentControl.HighlightSuppression],
+                x => x == nameof(StylePresetData.Highlights)) &&
             Array.Exists(SimpleAdjustmentMapper.ControlledParameters[SimpleAdjustmentControl.DarkArea],
                 x => x == nameof(StylePresetData.ContrastPivot)) &&
             Array.Exists(SimpleAdjustmentMapper.ControlledParameters[SimpleAdjustmentControl.Color],

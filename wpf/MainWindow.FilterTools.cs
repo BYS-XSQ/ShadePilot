@@ -29,8 +29,6 @@ namespace ShadePilotWpf
             {
                 if (comparing || viewingReference || originalShown) return;
                 panel.Visibility = panel.IsVisible ? Visibility.Collapsed : Visibility.Visible;
-                if (WindowState == WindowState.Normal && (Math.Abs(Height - 438) < 2 || Math.Abs(Height - 544) < 2 || Math.Abs(Height - 580) < 2))
-                    Height = panel.IsVisible ? 580 : settings.SimpleStyleMode ? 438 : 544;
                 if (share.IsVisible) shareCode.Focus();
             }
             Button Link(string title, RoutedEventHandler handler)
@@ -58,8 +56,8 @@ namespace ShadePilotWpf
                 menu.IsOpen = true;
             });
             more.ToolTip = Local("优化与导出", "Optimization and export");
-            root.Children.Insert(3, compare);
-            root.Children.Insert(4, share);
+            root.Children.Insert(3, share);
+            root.Children.Insert(6, compare);
             var parent = (Panel)StyleStatus.Parent;
             parent.Children.Remove(StyleStatus);
             StyleStatus.FontSize = 12;
@@ -70,7 +68,7 @@ namespace ShadePilotWpf
             StyleStatus.Style = hideEmpty;
             StyleStatus.TextWrapping = TextWrapping.Wrap;
             StyleStatus.Margin = new Thickness(4,0,4,4);
-            root.Children.Insert(5, StyleStatus);
+            root.Children.Insert(4, StyleStatus);
         }
 
         Border ShareCard()

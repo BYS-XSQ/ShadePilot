@@ -15,11 +15,11 @@ using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: System.Reflection.AssemblyTitle("ShadePilot BETA 0.5.0")]
+[assembly: System.Reflection.AssemblyTitle("ShadePilot BETA 0.6.0")]
 [assembly: System.Reflection.AssemblyProduct("ShadePilot")]
 [assembly: System.Reflection.AssemblyDescription("ShadePilot display and color control beta")]
-[assembly: System.Reflection.AssemblyVersion("0.5.0.0")]
-[assembly: System.Reflection.AssemblyFileVersion("0.5.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.6.0.0")]
+[assembly: System.Reflection.AssemblyFileVersion("0.6.0.0")]
 
 namespace DisplayPresetPrototype
 {
@@ -176,7 +176,7 @@ namespace DisplayPresetPrototype
         {
             using (var currentProcess = Process.GetCurrentProcess())
                 currentProcessId = currentProcess.Id;
-            Text = "ShadePilot BETA 0.5.0";
+            Text = "ShadePilot BETA 0.6.0";
             ClientSize = new Size(1180, 840);
             MinimumSize = new Size(1000, 700);
             StartPosition = FormStartPosition.CenterScreen;
@@ -718,7 +718,7 @@ namespace DisplayPresetPrototype
             appFooter.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             appFooter.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             authorFooter.Text = "BY XD · 免费分享，倒卖必究";
-            sharingFooter.Text = "ShadePilot BETA 0.5.0";
+            sharingFooter.Text = "ShadePilot BETA 0.6.0";
             authorFooter.Tag = "SoftMuted"; sharingFooter.Tag = "SoftMuted";
             appFooter.Controls.Add(authorFooter, 0, 0);
             appFooter.Controls.Add(sharingFooter, 1, 0);
@@ -3747,6 +3747,20 @@ namespace DisplayPresetPrototype
                         "当前输出没有可验证的本会话 Gamma 基线；为避免污染原始状态，已拒绝应用软件曲线。");
                 CaptureOriginal();
             }
+                SetAndVerify(BuildStyleRamp(originals[TargetKey],
+                    shadowPercent, highlightPercent, midtoneValue, blackPointValue, whitePointValue,
+                    contrastPivotValue, temperatureValue, tintValue, vibranceValue, exposureValue,
+                    shadowRangeValue, highlightRangeValue, transitionSoftnessValue));
+            }
+        }
+
+        internal static GammaRamp BuildStyleRamp(GammaRamp original,
+            int shadowPercent, int highlightPercent, int midtoneValue,
+            int blackPointValue, int whitePointValue, int contrastPivotValue,
+            int temperatureValue, int tintValue, int vibranceValue,
+            int exposureValue, int shadowRangeValue,
+            int highlightRangeValue, int transitionSoftnessValue)
+        {
             double shadow = ScalePositive(shadowPercent, 200);
             double highlight = ScalePositive(highlightPercent, 200);
             double midtone = ScaleSigned(midtoneValue);
@@ -3769,7 +3783,6 @@ namespace DisplayPresetPrototype
             greenGain /= maximumGain;
             blueGain /= maximumGain;
 
-            GammaRamp original = originals[TargetKey];
             GammaRamp ramp = GammaRamp.Create();
             BuildChannel(original.Red, ramp.Red, shadow, highlight, midtone,
                 blackPoint, whitePoint, contrastPivot, vibrance, exposure,
@@ -3780,8 +3793,7 @@ namespace DisplayPresetPrototype
             BuildChannel(original.Blue, ramp.Blue, shadow, highlight, midtone,
                 blackPoint, whitePoint, contrastPivot, vibrance, exposure,
                 shadowRange, highlightRange, transitionSoftness, blueGain);
-            SetAndVerify(ramp);
-            }
+            return ramp;
         }
 
         // Give the first half of every slider useful resolution. The old linear
@@ -4875,7 +4887,7 @@ namespace DisplayPresetPrototype
             string name = null;
             try { if (File.Exists(FilePath)) name = File.ReadAllText(FilePath, Encoding.UTF8).Trim(); }
             catch { }
-            Current = Themes.Find(theme => theme.Name == name) ?? Themes[0];
+            Current = Themes.Find(theme => theme.Name == name) ?? Themes.Find(theme => theme.Name == "暖砂");
         }
 
         public static void Set(AppTheme theme)

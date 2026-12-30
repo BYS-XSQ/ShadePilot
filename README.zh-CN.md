@@ -4,7 +4,7 @@
 
 ShadePilot 是一款轻量的 Windows 显示体验调节工具。它把显示器硬件控制、画面风格和恢复操作集中到一个克制的桌面界面中，在达到明确功能目标后不继续堆叠无关能力。
 
-> 当前版本：`BETA 0.5.0`（公开测试版）
+> 当前版本：`BETA 0.6.0`（公开测试版）
 > 平台：Windows 10/11
 
 ## 界面与效果
@@ -48,7 +48,7 @@ ShadePilot 不查找或读取游戏进程，不注入 DLL、不创建游戏覆�
 
 ## 安装与运行
 
-1. 从 [Releases](https://github.com/BYS-XSQ/ShadePilot/releases) 下载 `ShadePilot-BETA-0.5.0-win-x64.zip`。
+1. 从 [Releases](https://github.com/BYS-XSQ/ShadePilot/releases) 下载 `ShadePilot-BETA-0.6.0-win-x64.zip`。
 2. 完整解压后运行 `ShadePilot.Wpf.exe`。
 3. 如果未检测到显示器能力，请先在显示器菜单中启用 DDC/CI。
 

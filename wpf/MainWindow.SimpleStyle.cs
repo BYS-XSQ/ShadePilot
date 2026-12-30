@@ -79,7 +79,7 @@ namespace ShadePilotWpf
 
         Border BuildSimpleStyleCard()
         {
-            var card = new Border { Style = (Style)FindResource("LPCard"), Padding = new Thickness(8,8,8,6), Margin = new Thickness(0) };
+            var card = new Border { Style = (Style)FindResource("LPCard"), Padding = new Thickness(0,4,0,8), BorderThickness = new Thickness(0), Background = Brushes.Transparent, Margin = new Thickness(0) };
             
             var panel = new StackPanel();
             var savedPresetRow = new Grid { Margin = new Thickness(0, 0, 0, 4) };
@@ -166,7 +166,7 @@ namespace ShadePilotWpf
 
         void AddSimpleSlider(Panel parent, SimpleAdjustmentControl control, string label, string description, double minimum, double maximum, double initial)
         {
-            var panel = new StackPanel { Margin = new Thickness(5,3,5,3), ToolTip = description };
+            var panel = new StackPanel { Margin = new Thickness(5,9,5,9), ToolTip = description };
             panel.Children.Add(new TextBlock { Text = label });
             var slider = new Slider
             {
@@ -180,6 +180,17 @@ namespace ShadePilotWpf
             };
             System.Windows.Automation.AutomationProperties.SetName(slider, label);
             slider.ValueChanged += (_,__) => SimpleSliderChanged(control);
+            if (control == SimpleAdjustmentControl.Color || control == SimpleAdjustmentControl.Temperature)
+            {
+                var stops = control == SimpleAdjustmentControl.Color
+                    ? new[] { "#879E99", "#68AAAD", "#79ABE4", "#B39CDB", "#E98062" }
+                    : new[] { "#6897DF", "#9BB6D0", "#D8C5A6", "#E7B678", "#EF903F" };
+                var track = new LinearGradientBrush { EndPoint = new Point(1,0) };
+                for (int i=0; i<stops.Length; i++)
+                    track.GradientStops.Add(new GradientStop((Color)ColorConverter.ConvertFromString(stops[i]), i/4d));
+                slider.Background = track;
+                slider.Tag = "spectrum";
+            }
             panel.Children.Add(slider);
             parent.Children.Add(panel);
             simpleSliders[control] = slider;
@@ -189,8 +200,6 @@ namespace ShadePilotWpf
         void SetStyleMode(bool simple, bool persist)
         {
             if (!simpleUiReady) return;
-            if (WindowState == WindowState.Normal && (Math.Abs(Height - 544) < 2 || Math.Abs(Height - 438) < 2))
-                Height = simple ? 438 : 544;
             settings.SimpleStyleMode = simple;
             if (persist) settings.Save();
             simpleStyleCard.Visibility = simple ? Visibility.Visible : Visibility.Collapsed;
